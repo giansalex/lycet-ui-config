@@ -9,9 +9,9 @@
             controller: mainController,
             controllerAs: 'main'
         });
-        mainController.$inject = ['$scope', 'lycetService', 'storeService', 'ApiConfig', '$window'];
+        mainController.$inject = ['$scope', 'lycetService', 'storeService', 'imageService', 'ApiConfig', '$window'];
 
-    function mainController($scope, $service, $store, $apiConfig, $window) {
+    function mainController($scope, $service, $store, $image, $apiConfig, $window) {
         $scope.sending = false;
         $scope.config = {};
         $scope.save = saveConfig;
@@ -36,17 +36,23 @@
             }
 
             var config = $scope.config;
-            var data = {
-                logo: config.logoContent.base64,
-                certificate: config.certContent.base64
-            };
             saveSett(config);
-            sendConfig(config.token, data);
+            $scope.sending = true;
+
+            $image.toJpg(config.logoContent)
+            .then(function (logo) {
+                sendConfig(config.token, {
+                    logo: logo,
+                    certificate: config.certContent.base64
+                });
+            }, function (err) {
+                console.log(err);
+                $scope.sending = false;
+                swal("Error!", "No se pudo leer el logo, usa una imagen JPG o PNG", "error");
+            });
         }
 
         function sendConfig(token, data) {
-            $scope.sending = true;
-
             $service.save(token, data)
             .then(function () {
                 swal("Guardado!", 'El configuración ha sido guardada', "success");
